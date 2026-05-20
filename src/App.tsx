@@ -59,7 +59,19 @@ function App() {
   const [attentiveSeconds, setAttentiveSeconds] = useState(0);
   const [reminderMinutes, setReminderMinutes] = useState(20);
   const [showCamera, setShowCamera] = useState(true);
+  const [cameras, setCameras] = useState<MediaDeviceInfo[]>([]);
+  const [selectedCameraId, setSelectedCameraId] = useState("");
   const reminderSeconds = reminderMinutes * 60;
+
+  async function loadCameras() {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    const videoDevices = devices.filter((d) => d.kind === "videoinput");
+    setCameras(videoDevices);
+    setSelectedCameraId((prev) => {
+      if (prev && videoDevices.some((d) => d.deviceId === prev)) return prev;
+      return videoDevices[0]?.deviceId ?? "";
+    });
+  }
 
   const progress = useMemo(
     () => Math.min(100, (attentiveSeconds / reminderSeconds) * 100),
@@ -79,11 +91,12 @@ function App() {
         numFaces: 1,
       });
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 960, height: 540, facingMode: "user" },
-        audio: false,
-      });
+      const videoConstraints: MediaTrackConstraints = { width: 960, height: 540 };
+      if (selectedCameraId) videoConstraints.deviceId = { exact: selectedCameraId };
+      else videoConstraints.facingMode = "user";
+      const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
       streamRef.current = stream;
+      loadCameras();
       if (!videoRef.current) throw new Error("Video element not initialized");
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
@@ -163,6 +176,7 @@ function App() {
   }
 
   useEffect(() => {
+    loadCameras();
     return () => stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -199,6 +213,22 @@ function App() {
             <div><span>Pitch</span><b>{attention.pitchScore.toFixed(2)}</b></div>
             <div><span>Eye open</span><b>{attention.eyeOpenRatio.toFixed(2)}</b></div>
           </div>
+
+          <label className="setting">
+            Camera
+            <select
+              value={selectedCameraId}
+              disabled={status === "loading" || status === "running"}
+              onChange={(e) => setSelectedCameraId(e.currentTarget.value)}
+            >
+              {cameras.length === 0 && <option value="">Default camera</option>}
+              {cameras.map((cam, i) => (
+                <option key={cam.deviceId} value={cam.deviceId}>
+                  {cam.label || `Camera ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <label className="setting">
             Reminder interval (minutes)

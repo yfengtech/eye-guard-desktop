@@ -153,7 +153,8 @@ canvas {
 .grid b { display: block; margin-top: 6px; font-size: 18px; }
 
 .setting { display: grid; gap: 8px; margin-bottom: 14px; }
-.setting input {
+.setting input,
+.setting select {
   width: 100%;
   color: #f8fbff;
   background: rgba(255,255,255,0.08);
@@ -161,6 +162,9 @@ canvas {
   border-radius: 14px;
   padding: 10px 12px;
 }
+.setting select { cursor: pointer; }
+.setting select:disabled { opacity: 0.45; cursor: default; }
+.setting select option { background: #111827; color: #f8fbff; }
 
 .toggle {
   display: flex;
